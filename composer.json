@@ -31,7 +31,7 @@
         "bonsai-lint/bonsai-lint": "0.5.1",
         "friendsofphp/php-cs-fixer": "3.95.32",
         "infection/infection": "0.32.6",
-        "phpstan/phpstan": "2.3.5",
+        "phpstan/phpstan": "2.3.7",
         "phpunit/phpunit": "11.5.57"
     },
     "autoload": {
