@@ -1,0 +1,80 @@
+name: Advisories
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+# Deliberately not a required check: an advisory published against a pinned dependency is news
+# about the world, not about the PR, so it must not block unrelated merges. The daily run catches
+# one between PRs; answer it with a bump PR.
+
+# Actions are pinned to a commit SHA because a tag can be moved after review.
+
+# Read-only: nothing here pushes, comments or publishes.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Without it Composer refuses an affected version at install, and the audit never gets to name it.
+env:
+  COMPOSER_NO_BLOCKING: '1'
+
+jobs:
+  library:
+    # No lock is committed, so each PHP version resolves its own dev toolchain.
+    name: Advisories (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4', '8.5']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: composer:v2
+
+      - name: Install dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+
+      # Exact dev pins make an advisory against one actionable.
+      - name: Audit dependencies
+        run: composer audit
+
+  checker:
+    name: Advisories (API checker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      # The lock is the whole install, so no install is needed to audit it.
+      - name: Audit the checker's dependencies
+        run: composer audit --working-dir=tools/bc-check --locked

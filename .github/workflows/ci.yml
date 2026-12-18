@@ -22,6 +22,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Composer refuses versions with advisories, and with exact dev pins that would fail every
+# job here on news unrelated to the PR. Advisories are reported by advisories.yml instead.
+env:
+  COMPOSER_NO_BLOCKING: '1'
+
 jobs:
   tests:
     name: PHP ${{ matrix.php }}
@@ -52,10 +57,6 @@ jobs:
 
       - name: Install dependencies
         uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
-
-      # Exact dev pins make an advisory against one actionable.
-      - name: Audit dependencies
-        run: composer audit
 
       # Each check is the composer script contributors run locally, with extra flags
       # passed after `--`, so CI and a local run cannot drift apart.
@@ -202,9 +203,6 @@ jobs:
 
       - name: Install the checker
         run: composer install --working-dir=tools/bc-check --no-interaction --no-progress
-
-      - name: Audit the checker's dependencies
-        run: composer audit --working-dir=tools/bc-check
 
       - name: Backward compatibility
         run: composer bc -- --format=console --format=github-actions
