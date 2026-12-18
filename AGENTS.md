@@ -95,8 +95,12 @@ dashes in docs or comments.
 
 ## Repository conventions
 
-- `main` takes changes through pull requests only (ruleset "main: pull requests only"). Every CI job name is a
-  required check; renaming a job silently un-requires it, so update the ruleset in the same change.
+- `main` takes changes through pull requests only (ruleset "main: pull requests only"). Every job name in
+  `ci.yml` and `gitleaks.yml` is a required check; renaming a job silently un-requires it, so update the ruleset
+  in the same change.
+- **Advisories never block a merge.** `composer audit` (root and `tools/bc-check`) runs in `advisories.yml`, on
+  PRs and daily, and is not a required check; `ci.yml` sets `COMPOSER_NO_BLOCKING` so Composer's install-time
+  blocking cannot fail required jobs either. A red audit is answered with a bump PR. Keep both that way.
 - **Workflows are audited like code.** Every `uses:` is pinned to a full commit SHA with the release in a trailing
   comment, every checkout sets `persist-credentials: false`, and the token is read-only. zizmor and actionlint
   fail CI otherwise. Images in `run:` steps are pinned by digest.
